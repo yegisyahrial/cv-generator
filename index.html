@@ -59,6 +59,32 @@
       flex-shrink: 0;
     }
 
+    /* Banner Peringatan In-App Browser (Instagram / TikTok / FB) */
+    .inapp-warning {
+      display: none;
+      background: #fef3c7;
+      border-bottom: 2px solid #f59e0b;
+      color: #78350f;
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      text-align: center;
+      line-height: 1.4;
+    }
+    .inapp-warning strong { color: #92400e; }
+    .btn-open-chrome {
+      display: inline-block;
+      margin-top: 6px;
+      background: #d97706;
+      color: #fff;
+      text-decoration: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.78rem;
+      border: none;
+      cursor: pointer;
+    }
+
     /* Layout Utama */
     .container {
       width: 100%;
@@ -601,6 +627,14 @@
     <div class="autosave-badge" id="saveStatus">Tersimpan otomatis</div>
   </header>
 
+  <div class="inapp-warning" id="inappWarning">
+    Kamu membuka halaman ini dari <strong>browser Instagram/aplikasi</strong>, sehingga fitur <strong>Download PDF diblokir</strong>.
+    <br />
+    Klik ikon <strong>titik tiga (⋮)</strong> di pojok kanan atas → pilih <strong>"Buka di Browser"</strong> (Chrome/Safari).
+    <br />
+    <button type="button" class="btn-open-chrome" onclick="openInExternalBrowser()">Buka di Chrome</button>
+  </div>
+
   <main class="container">
     <!-- PANEL FORM -->
     <section class="form-panel">
@@ -757,7 +791,24 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'cv_generator_pro_v4';
+    const ua = navigator.userAgent || '';
+    const isInAppBrowser = /Instagram|FBAN|FBAV|TikTok|Bytedance|Line/i.test(ua);
+
+    if (isInAppBrowser) {
+      document.getElementById('inappWarning').style.display = 'block';
+    }
+
+    function openInExternalBrowser() {
+      const url = window.location.href;
+      const isAndroid = /Android/i.test(ua);
+      if (isAndroid) {
+        window.location.href = 'intent://' + url.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end';
+      } else {
+        alert('Di iPhone: klik ikon titik tiga (•••) atau kompas di pojok kanan bawah, lalu pilih "Open in Safari".');
+      }
+    }
+
+    const STORAGE_KEY = 'cv_generator_pro_v5';
     const SOCIAL_PLATFORMS = [
       { key: 'facebook', label: 'Facebook' },
       { key: 'instagram', label: 'Instagram' },
@@ -769,7 +820,6 @@
       "data:image/svg+xml;utf8," +
       encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'><rect width='200' height='200' fill='#cbd5e1'/><circle cx='100' cy='78' r='36' fill='#64748b'/><path d='M36 184c6-38 30-56 64-56s58 18 64 56' fill='#64748b'/></svg>`);
 
-    // Contoh default HANYA tampil di preview jika kolom belum diisi
     const PLACEHOLDER_PREVIEW = {
       fullName: 'PEDRO FERNANDES',
       subtitle: 'Lulusan Baru',
@@ -802,7 +852,6 @@
       ]
     };
 
-    // State awal form KOSONG agar pengguna tinggal ketik tanpa hapus teks contoh
     const EMPTY_STATE = {
       template: 'gold',
       photo: '',
@@ -1048,7 +1097,6 @@
     function buildSidebarCV(themeClass) {
       const photoSrc = state.photo || PLACEHOLDER_AVATAR;
 
-      // Fallback ke placeholder preview jika form masih kosong
       const fullName = state.fullName.trim() || PLACEHOLDER_PREVIEW.fullName;
       const subtitle = state.subtitle.trim() || PLACEHOLDER_PREVIEW.subtitle;
       const ttl = state.ttl.trim() || PLACEHOLDER_PREVIEW.ttl;
@@ -1060,7 +1108,6 @@
       const city = state.city.trim() || PLACEHOLDER_PREVIEW.city;
       const summary = state.summary.trim() || PLACEHOLDER_PREVIEW.summary;
 
-      // Sosial media tetap hanya tampil jika dicentang & diisi
       const activeSocials = SOCIAL_PLATFORMS
         .map(p => ({ label: p.label, enabled: state.socials[p.key]?.enabled, value: (state.socials[p.key]?.value || '').trim() }))
         .filter(item => item.enabled && item.value !== '');
@@ -1181,6 +1228,11 @@
     }
 
     function downloadPDF() {
+      if (isInAppBrowser) {
+        alert('Browser Instagram/aplikasi memblokir download PDF.\n\nKlik ikon titik tiga (⋮) di pojok kanan atas, lalu pilih "Buka di Browser" (Chrome/Safari) agar bisa download.');
+        return;
+      }
+
       const btn = document.getElementById('downloadBtn');
       const rawName = (state.fullName.trim() || PLACEHOLDER_PREVIEW.fullName);
       const safeFileName = 'CV_' + rawName.replace(/[^a-zA-Z0-9]+/g, '_') + '.pdf';
